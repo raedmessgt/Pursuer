@@ -1,0 +1,76 @@
+{
+  "$comment": "Curation plan. hints come from the BRIEF.md Oriane snapshot and are search hints only; published values come from Oriane. orianeId is pinned after matching Oriane platformId to the permalink shortcode/video ID. Set edge.verified=true only with on-screen/caption/transcript evidence. Add a device name to playbackVerifiedOn for each phone that played the embed.",
+  "root": "f1",
+  "nodes": [
+    {
+      "key": "f1",
+      "sourceUrl": "https://www.instagram.com/reel/DQWaeQqjeps/",
+      "hint": {
+        "profileHandle": "mercedesamgf1",
+        "publishedOn": "2025-10-28"
+      },
+      "orianeId": "cnt_f106eacd3ae34e3c94245deb8dba",
+      "playbackVerifiedOn": []
+    },
+    {
+      "key": "nasa",
+      "sourceUrl": "https://www.instagram.com/reel/DT_tW8ODK5r/",
+      "hint": {
+        "profileHandle": "galaxies",
+        "publishedOn": "2026-01-27"
+      },
+      "orianeId": "cnt_281d1cbff0151f43810087ca5470",
+      "playbackVerifiedOn": []
+    },
+    {
+      "key": "floating",
+      "sourceUrl": "https://www.tiktok.com/@thedrop.jhb/video/7702147248003616021",
+      "hint": {
+        "profileHandle": "thedrop.jhb",
+        "publishedOn": "2026-10-29"
+      },
+      "orianeId": "cnt_ee991136b16e91585edc72120e34",
+      "playbackVerifiedOn": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "f1",
+      "to": "nasa",
+      "text": "What did NASA test?",
+      "connection": "Flight research",
+      "verified": false,
+      "evidence": "PROPOSED, strong (not human-watched; Oriane transcript null). Root caption: \"From the Race Support Room to the Wind Tunnel\". Target caption: \"built to prove that a scramjet could work in real flight rather than just in a wind tunnel\". Target frames 0-21.5s show burned-in text \"Rare footage of NASA testing their experimental jet\" over X-43A/B-52/booster flight footage."
+    },
+    {
+      "from": "f1",
+      "to": "floating",
+      "text": "Could I float in there?",
+      "connection": "Indoor skydiving",
+      "verified": false,
+      "evidence": "PROPOSED, moderate (not human-watched; Oriane transcript null). Target frame 0.43s shows a person floating inside a vertical wind-tunnel tube at The Drop; caption: \"you don’t need a plane to experience the feeling of freefall\". Tone is comedic (\"Zille is not giving her any grace\"). Backup: cnt_0da39de1e4eb5cad23cb16f4b8d8."
+    }
+  ],
+  "reviewNotes": {
+    "f1": "RISK: 24 Oriane frames (0.32-21.88s of 28.2s) show a Signify lighting partnership piece: car on track, Brackley Race Support Room, strategists. No wind tunnel visible in sampled frames; caption mentions it. Watch 21.9-28.2s. If no wind tunnel is shown, the fork premise fails; backup root cnt_07b963cfb7518ff2a3501cdcbac4.",
+    "alternatives": [
+      {
+        "role": "floating",
+        "id": "cnt_0da39de1e4eb5cad23cb16f4b8d8",
+        "sourceUrl": "https://www.tiktok.com/@kuczynska.maja/video/7540747383626337558",
+        "why": "Caption: \"why wind tunnel flying is officially called indoor skydiving ... The physics are basically identical\". 657,100 views, 20s. Oriane has no frames; thumbnail exists."
+      },
+      {
+        "role": "root",
+        "id": "cnt_07b963cfb7518ff2a3501cdcbac4",
+        "sourceUrl": "https://www.instagram.com/reel/DUI7BEHjIof/",
+        "why": "@wtf1official \"WILL IT WIND TUNNEL? F1 KITKAT EDITION\": wind tunnel visible in frames. 47,693 views, 25.6s."
+      },
+      {
+        "role": "rejected",
+        "id": "cnt_d4ee0470ff4e277adf953c8ec43f",
+        "why": "@flyspot_indoorskydiving contest reel: Oriane thumbnail is null, fails publish gate."
+      }
+    ]
+  }
+}

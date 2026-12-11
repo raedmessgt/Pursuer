@@ -1,0 +1,61 @@
+{
+  "devFixture": true,
+  "clips": [
+    {
+      "id": "cnt_f106eacd3ae34e3c94245deb8dba",
+      "title": "Even the tiniest of tweaks can make all the difference in F1 💡",
+      "creator": "mercedesamgf1",
+      "platform": "instagram",
+      "views": 6536858,
+      "publishedAt": "2025-10-28T11:00:22.000Z",
+      "sourceUrl": "https://www.instagram.com/reel/DQWaeQqjeps/",
+      "thumbnailUrl": "https://social-catalog-static.oriane.xyz/oriane-contents/instagram/DQWaeQqjeps/thumbnail.webp",
+      "playback": {
+        "kind": "embed",
+        "url": "https://www.instagram.com/reel/DQWaeQqjeps/embed/"
+      },
+      "questions": [
+        {
+          "text": "What did NASA test?",
+          "targetId": "cnt_281d1cbff0151f43810087ca5470",
+          "connection": "Flight research"
+        },
+        {
+          "text": "Could I float in there?",
+          "targetId": "cnt_ee991136b16e91585edc72120e34",
+          "connection": "Indoor skydiving"
+        }
+      ]
+    },
+    {
+      "id": "cnt_281d1cbff0151f43810087ca5470",
+      "title": "The X-43A was a tiny unmanned test aircraft designed by NASA to do one thing: go absurdly fast. It…",
+      "creator": "galaxies",
+      "platform": "instagram",
+      "views": 208426,
+      "publishedAt": "2026-01-27T01:19:45.000Z",
+      "sourceUrl": "https://www.instagram.com/reel/DT_tW8ODK5r/",
+      "thumbnailUrl": "https://social-catalog-static.oriane.xyz/oriane-contents/instagram/DT_tW8ODK5r/thumbnail.webp",
+      "playback": {
+        "kind": "embed",
+        "url": "https://www.instagram.com/reel/DT_tW8ODK5r/embed/"
+      },
+      "questions": []
+    },
+    {
+      "id": "cnt_ee991136b16e91585edc72120e34",
+      "title": "😭😭Book your flights with your family or friends and some laughs as well At The Drop Indoor…",
+      "creator": "thedrop.jhb",
+      "platform": "tiktok",
+      "views": 267000,
+      "publishedAt": "2026-10-29T17:45:09.000Z",
+      "sourceUrl": "https://www.tiktok.com/@thedrop.jhb/video/7702147248003616021",
+      "thumbnailUrl": "https://social-catalog-static.oriane.xyz/oriane-contents/tiktok/7702147248003616021/thumbnail.webp",
+      "playback": {
+        "kind": "embed",
+        "url": "https://www.tiktok.com/player/v1/7702147248003616021"
+      },
+      "questions": []
+    }
+  ]
+}
