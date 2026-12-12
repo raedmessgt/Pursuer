@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "validate": "tsx scripts/validate.ts",
     "ingest": "tsx scripts/ingest.ts",
+    "benchmark": "tsx scripts/benchmark.ts",
     "dev:fixtures": "tsx watch src/server.ts --dev-fixtures",
     "start:fixtures": "node dist/src/server.js --dev-fixtures"
   },

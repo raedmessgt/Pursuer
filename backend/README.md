@@ -71,6 +71,16 @@ The exact public API is still a proposal, not an implementation commitment:
 
 Phases 2 to 4 are also proposals only and require Product approval before implementation. The proposed configurable ranking weights are `45/30/15/5/5` for relevance, quality, freshness, creator diversity and novelty respectively; those semantics are not final. Later phases may add feedback-aware reranking, curiosity-specific query expansion and cached recommendation sets, but every candidate must remain separate from the verified published catalog until human review passes.
 
+## Discovery benchmark — Phase 5
+
+`src/benchmark/` is an offline evaluation harness for the discovery pipeline. It is not wired into any route and does not change the v1 `Clip` contract.
+
+- `npm run benchmark` (needs `ORIANE_API_KEY`) runs 22 diverse benchmark intents against the live Oriane API with one combined multi-channel basic search per intent (query depth kept at 2, the provider maximum).
+- Raw Oriane responses are cached per query in `benchmark/cache/` (gitignored, private evidence). All four rankers — `raw-oriane`, `lexical`, `lexical-mmr`, `multichannel-mmr` — evaluate on the identical fetched candidates, so comparisons are never confounded by provider spend, and re-running the ranking side costs zero credits.
+- Total live spend is hard-capped at 600 credits: worst-case cost (`limit * 2` per basic search) is reserved before every fetch and the run stops early rather than crossing the cap. Actual spend is summed from provider `metadata.creditsConsumed`.
+- Outputs: `benchmark/report.md` (aggregate latency, exact credits, duplicate rate, playback eligibility, ranker overlap) and `benchmark/labelling.jsonl` (one row per unique video per intent with per-ranker positions and blank `relevance`/`playback_ok` fields for human labellers).
+- Precision@5 and nDCG@10 are deliberately not computed or reported until humans have labelled the results.
+
 ## API contract v1
 
 `GET /api/daily`: 200 with a Clip selected for the current Asia/Dubai calendar date. Same catalog and date produce the same result across instances. Implemented as `data/daily.json` `schedule[YYYY-MM-DD]`; unscheduled dates use `rotation[daysSinceEpoch(dubaiDate) % rotation.length]`. Startup fails if any referenced ID is missing. Avoid UTC date slicing and server-local timezone assumptions.
