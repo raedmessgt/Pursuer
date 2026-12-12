@@ -1,0 +1,96 @@
+.pursuer-trail {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background: #080908;
+  --lime: #c2ff36;
+}
+
+.pursuer-trail > div { flex: none; }
+.pursuer-trail svg { display: block; }
+
+.pursuer-trail button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(at 35% 20%, #53564e, #171915);
+  color: #fafaf4;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  container-type: inline-size;
+}
+
+.pursuer-trail button:is([aria-current], :hover, :focus-visible) {
+  box-shadow: 0 0 0 4px var(--lime);
+}
+
+.pursuer-trail button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -6px;
+}
+
+.pursuer-trail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pursuer-trail button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, #000c 83%);
+}
+
+.pursuer-trail span,
+.pursuer-trail strong {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  font: bold clamp(11px, 8cqw, 16px)/1.15 ui-monospace, monospace;
+}
+
+.pursuer-trail span {
+  top: 8%;
+  padding: 2px 6px;
+  background: #080908d9;
+  border-radius: 1em;
+}
+
+.pursuer-trail [aria-current] span { color: var(--lime); }
+
+.pursuer-trail strong {
+  bottom: 15%;
+  width: 73%;
+  text-align: center;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pursuer-trail .trail-neck {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: trail-merge 1.2s ease-out both;
+  }
+
+  .pursuer-trail[data-paused="true"] .trail-neck { animation-play-state: paused; }
+  .pursuer-trail img { transition: transform .35s ease; }
+  .pursuer-trail button:is(:hover, :focus-visible) img { transform: scale(1.06); }
+}
+
+@keyframes trail-merge {
+  from { transform: scale(.2); }
+  55% { transform: scale(1.35); }
+  to { transform: scale(1); }
+}
