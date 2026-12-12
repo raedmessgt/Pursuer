@@ -1,6 +1,6 @@
 # PURSUER | Same video. Different rabbit holes.
 
-Gather the Feeds | Doom Scroll track | Yousef, R8sh3d and Raaed
+Gather the Feeds | Doom Scroll track | Yousef, Rashed (@r8sh3d) and Raaed
 
 **Pitch:** Watch a short video, pick the question it makes you ask, and follow the answer into another video. Send a friend your trail so they can take the turn you missed.
 
@@ -10,9 +10,112 @@ Imagine a friend sends you an F1 clip. You wonder what happens inside a wind tun
 
 You leave with something you can explain to someone else, the original sources, and a way back to the moment your interests split. The 3D map earns its place when you want to revisit that decision.
 
+## The experience
+
+Open directly on today's video. Two questions let you steer without typing a search. Each answer is another creator's video. At any point, **Show trail** reveals the clips you chose as a constellation. Tap an earlier clip to try the other question. **Share trail** sends the route, not just the last video.
+
+The reason to come back tomorrow: everyone gets the same starting clip, but your friends will follow questions you didn't. Prove that with two phones before building profiles or a friends feed.
+
+First priority: a playable fork, a way back, and a link that works on another device. Then extend each branch by one more question. The map should be useful even with two stops. Never add fake nodes to fill space.
+
+## Who builds what
+
+Yousef is hands-on with the frontend and owns the final experience. His agent pairs with him. Rashed builds one isolated component, not a second app. Raaed owns the backend.
+
+| Owner | Branch | Write scope | First handoff |
+| --- | --- | --- | --- |
+| Yousef | `feat/frontend` | `frontend/` except `src/universe/` | React + TypeScript + Vite shell, player, question choices, navigation, share links and integration |
+| Rashed | `feat/universe` | `frontend/src/universe/` only | Importable `Universe` component with selectable nodes and fit-to-view |
+| Raaed | `feat/backend` | `backend/` only | Real Oriane clips, verified question links and two read endpoints |
+
+Start from the latest `origin/main`. Check for existing work before switching branches. Keep changes in your scope. Yousef owns the frontend manifest and lockfile; request dependencies by name and version instead of editing those files in parallel. Agree on contract changes together before changing a field. At handoff, send the branch, run command, checks passed and known gaps. Never commit keys.
+
+## Shared contract (v1)
+
+These are build targets, not live endpoints. Yousef sets `VITE_API_BASE_URL` to Raaed's API origin (empty for same origin). Raaed allows the frontend dev origin `http://localhost:5173`. No Oriane credentials in the browser.
+
+- `GET /api/daily` returns today's `Clip`. Keep the same starting clip for everyone on the same Dubai calendar day.
+- `GET /api/clips/:id` returns a `Clip` by stable Oriane content ID, even after the daily pick changes. Unknown IDs return 404 with `{ "error": "Clip not found" }`.
+- A question's `targetId` must resolve before the question is offered. An empty `questions` array ends a branch. Show **Show trail** and **Share trail** there.
+
+```ts
+type Clip = {
+  id: string;
+  title: string;
+  creator: string; // handle without @
+  platform: "instagram" | "tiktok" | "youtube";
+  views: number;
+  publishedAt: string; // ISO 8601
+  sourceUrl: string; // original post
+  thumbnailUrl: string;
+  playback: { kind: "video" | "embed"; url: string };
+  questions: { text: string; targetId: string; connection: string }[];
+};
+```
+
+`video` means browser-playable media, `embed` means an authorized embeddable player. A post permalink is not a video URL. Verify actual playback first. If it fails, keep the attributed thumbnail, **Open original** and navigation available. Don't count a thumbnail as a playable demo.
+
+Yousef owns the active path. Encode the ordered clip IDs as `?trail=id1,id2,id3` using URL-safe IDs. On open, resolve those IDs and validate each step against its parent's questions. If a step is missing, keep the valid prefix and explain where playback stopped. Reopening a stop moves the cursor; choosing a new question there creates a new route without changing the shared link. Only explicitly shared paths leave the device as links.
+
+Rashed exports a named `Universe` and `UniverseProps` from `frontend/src/universe/index.ts`. The parent supplies a sized container and owns the close and share controls. The component fills the container and never fetches the API.
+
+```ts
+export type UniverseProps = {
+  nodes: { id: string; title: string; thumbnailUrl: string }[];
+  edges: { from: string; to: string; connection: string }[];
+  activeId: string;
+  onSelect: (id: string) => void;
+};
+```
+
+Edges point from the source clip to its question's `targetId`. The `connection` is a short label such as "Wind tunnels". Render only supplied stops. Keep thumbnails recognizable, active connections acid green and the canvas near black. Use the PURSUER pixel mark as the brand cue. No decorative planets, fake activity or mandatory camera tutorial.
+
+## Prompts for the three Astra sessions
+
+### Yousef | Frontend pairing
+
+```text
+Read BRIEF.md in raedmessgt/Pursuer. I'm Yousef, building the frontend
+with you. Work on feat/frontend. Check my current changes before editing
+and preserve them. Own frontend/ except src/universe/. Start with one
+full-bleed playable clip and two questions on a phone. Use Mobbin for
+player and sharing references. Keep the creator, platform, views and date
+readable. Implement the v1 API adapter, backtracking, share URL and replay.
+Use a simple clickable trail until Rashed's named Universe export lands.
+Do not implement his renderer or Raaed's backend. Test on mobile and desktop,
+including a shared link opened in a fresh browser. Report blockers early.
+```
+
+### Rashed | Interactive universe
+
+```text
+Read BRIEF.md in raedmessgt/Pursuer. Work on feat/universe exclusively in
+frontend/src/universe/. Build the named React Universe export using the
+exact v1 props. Tell Yousef which packages you need before integration.
+Start with two recognizable media thumbnails connected by the question's
+subject. Fit the path on open. Make selecting an earlier stop effortless
+by touch, mouse or keyboard. Add depth, gentle orbit and zoom only after
+selection works. Provide a usable reduced-motion and non-WebGL fallback.
+Test one node, two nodes and a longer route. Don't build a feed, fetch
+data, edit global CSS or change the frontend package files.
+```
+
+### Raaed | Backend and content
+
+```text
+Read BRIEF.md in raedmessgt/Pursuer. Work on feat/backend in backend/ only.
+Implement GET /api/daily and GET /api/clips/:id against the v1 Clip shape.
+First verify the three Oriane candidates below and tell Yousef which media
+actually play on mobile, the API origin and the starting ID. Keep keys
+server-side. Cache real results, preserve attribution, and resolve every
+question to a clip that answers it. Curate the first fork before expanding
+recommendations. Test both paths, a missing ID and replay after the daily
+pick changes. Provide a run command and example environment variable names.
+```
+
 ## 75-second live demo
 
-Suggested roles: Yousef narrates and takes the room's vote. R8sh3d drives the projected phone. Raaed opens the shared link on a second phone. Keep one voice until the reveal.
+Suggested roles: Yousef narrates and takes the room's vote. Rashed drives the projected phone. Raaed opens the shared link on a second phone. Keep one voice until the reveal.
 
 | Time | What the room sees | What to say |
 | --- | --- | --- |
