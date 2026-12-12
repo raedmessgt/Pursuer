@@ -22,7 +22,8 @@ backend/
   src/content/daily.ts     Asia/Dubai date, schedule + rotation fallback
   src/content/catalog.ts   read-only in-memory catalog
   src/content/embed.ts     permalink -> official embed player URL
-  src/providers/oriane.ts  POST /rest/contents/search client (ingestion only)
+  src/providers/oriane.ts  POST /rest/contents/search client (ingestion/discovery only)
+  src/discovery/           offline Phase 1 discovery engine (not wired to read routes)
   src/routes/clips.ts      GET /api/daily, GET /api/clips/:id
   scripts/ingest.ts        fetch | status | draft | publish
   scripts/validate.ts      validate data/ catalog
@@ -43,6 +44,32 @@ Ingestion (`npm run ingest -- <cmd>`, needs `ORIANE_API_KEY`):
 5. `publish [--date YYYY-MM-DD]` refuses unless every node resolves to exactly one Oriane video with views, thumbnail and title, every edge is verified with evidence and every node played on 2 phones. It merges into `data/clips.json` (old clips are never removed), schedules the root for the Dubai date, and validates the whole catalog before writing.
 
 Oriane search results contain no playable media URL or permalink (`media[]` has type, duration, caption, transcript only). Playback is therefore `kind: "embed"` using the official players: Instagram `/{reel|p}/{code}/embed/`, TikTok Embed Player `https://www.tiktok.com/player/v1/{id}`, YouTube `/embed/{id}`.
+
+## Discovery engine — Phase 1 (offline library)
+
+`src/discovery/` implements the first discovery pipeline as an isolated TypeScript library. It is **not wired** into `GET /api/daily`, `GET /api/clips/:id` or any public/demo request path, and it does not change the v1 `Clip` contract.
+
+Implemented behavior:
+
+1. Deterministic intent normalization and multi-query planning without an LLM call.
+2. Cheap multi-channel Oriane searches using `basic` projection: caption, transcript and on-screen text, each with `includesExactly` and `includesFuzzy` clauses. Transcript absence is normal; the pipeline never assumes transcript text exists.
+3. Optional visual similarity search when budgeted: create a reusable text asset with `POST /rest/assets`, then search with the `visualSimilarity` filter.
+4. Deduplication by stable Oriane content ID across channels, then one batched top-K detail fetch using `default` projection.
+5. Eligibility, quality and safety filtering before ranking. Filters reject non-videos, missing metadata, missing view counts or thumbnails, unsafe text matches and low-quality candidates.
+6. Lexical reranking plus MMR diversity selection, a short evidence excerpt where available, and a per-result explanation.
+7. Playback URLs are derived official embed URLs and are always marked `verification: "unverified"`. They are discovery candidates, distinct from published catalog clips, until human relevance and two-phone playback review.
+8. Safeguards: TTL response caching, request timeouts, a concurrency cap, provider `metadata.creditsConsumed` accounting, per-search credit budget checks and partial-failure warnings. Budget enforcement reserves Oriane's measured worst-case costs before launch (`limit * 2` credits for basic rows, `topK * 24` for default detail rows and `2` for asset creation), caps row counts to the remaining budget and stops later queries when exhausted.
+
+The exact public API is still a proposal, not an implementation commitment:
+
+| Proposed endpoint | Purpose | Phase 1 status |
+| --- | --- | --- |
+| `GET /api/search` | Intent search over discovery candidates | Proposal only; no route |
+| `POST /api/recommendations` | Recommend follow-up candidates for a clip/question | Proposal only; no route |
+| `POST /api/curiosity` | Turn a viewer question into a constrained discovery plan | Proposal only; no route |
+| `POST /api/feedback` | Record explicit relevance/quality feedback | Proposal only; no route or storage |
+
+Phases 2 to 4 are also proposals only and require Product approval before implementation. The proposed configurable ranking weights are `45/30/15/5/5` for relevance, quality, freshness, creator diversity and novelty respectively; those semantics are not final. Later phases may add feedback-aware reranking, curiosity-specific query expansion and cached recommendation sets, but every candidate must remain separate from the verified published catalog until human review passes.
 
 ## API contract v1
 
