@@ -12,11 +12,17 @@ export type DiscoveryRequest = {
   minViews?: number
 }
 
+export type TextDiscoveryChannel = Exclude<DiscoveryChannel, 'visualSimilarity'>
+
+export type ChannelBudgetShares = Partial<Record<TextDiscoveryChannel, number>>
+
 export type PlannedQuery = {
   name: string
   channel: DiscoveryChannel
   phrases: string[]
   terms: string[]
+  /** Share of the text-search credit budget assigned before execution. */
+  budgetShare: number
   body: SearchBody
 }
 
@@ -79,5 +85,6 @@ export type DiscoveryEngineOptions = {
   creditBudget?: number
   candidateLimit?: number
   detailLimit?: number
+  channelBudgetShares?: ChannelBudgetShares
   now?: () => number
 }
