@@ -17,6 +17,14 @@ Deliver a real, playable, attributed three-clip fork with stable IDs, determinis
 5. Configure allowed CORS origins, keep provider credentials server-side, and make the API work without live Oriane calls during the demo. Use authorized media or embed URLs only. No scraping workarounds, unrestricted media proxy or unauthorized downloads. Report expiring URLs and implement permitted refresh if needed.
 6. Test before handing off. Prioritize verified playback and cross-device replay before adding depth or automation.
 
+## Discovery engine boundary
+
+Phase 1 discovery lives only in `src/discovery/` as an offline library. Do not import it from Fastify routes or the demo request path. `GET /api/daily` and `GET /api/clips/:id` keep serving only the validated catalog. Discovery candidates are not v1 clips: their playback is always marked `verification: "unverified"` until the existing human relevance and two-phone playback gates pass.
+
+Keep Oriane discovery cheap by default: deterministic query planning, basic projections for channel searches, one batched default-projection detail fetch for the shortlisted top-K, response caching, timeouts, a concurrency cap and explicit `metadata.creditsConsumed` budget accounting. Caption, transcript and on-screen-text searches may use `includesExactly` and `includesFuzzy`; visual similarity requires a reusable asset from `POST /rest/assets` and must be skipped when outside budget. Never assume transcript, on-screen text, frame analysis or any other optional Oriane field exists.
+
+`GET /api/search`, `POST /api/recommendations`, `POST /api/curiosity` and `POST /api/feedback` are proposals only. Phases 2 to 4, including the proposed configurable `45/30/15/5/5` ranking weights, require Product approval before implementation.
+
 ## Contract invariants
 
 - Exact v1 Clip fields and types from BRIEF.md; no unapproved additions or renames.
