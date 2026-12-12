@@ -1,0 +1,292 @@
+.pursuer-trail {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle, #ffffff17 .7px, transparent 1px) center / 24px 24px,
+    radial-gradient(ellipse at 50% 48%, #161819, #070809 74%);
+  --lime: #c2ff32;
+}
+
+.pursuer-trail .trail-viewport {
+  position: relative;
+  height: calc(100% - 64px);
+  overflow: clip;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pursuer-trail .trail-scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.pursuer-trail svg { display: block; pointer-events: none; }
+.pursuer-trail .trail-scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: none;
+}
+
+.pursuer-trail canvas[data-ready] { display: block; }
+.pursuer-trail canvas[data-ready] + svg { display: none; }
+
+.pursuer-trail .trail-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0 4px;
+  background: #18191bea;
+  border: 1px solid #ffffff24;
+  border-radius: 30px;
+  box-shadow: 0 6px 20px #0007, inset 0 1px #ffffff0a;
+}
+
+.pursuer-trail .trail-controls svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.65;
+}
+
+.pursuer-trail .trail-controls button {
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 24px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+  font: bold 18px ui-monospace, monospace;
+  border: none;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: #fafaf4;
+}
+
+.pursuer-trail .trail-controls button:nth-child(2) {
+  font: 600 14px 'Helvetica Neue', sans-serif;
+  background: #ffffff0c;
+}
+
+.pursuer-trail .trail-controls button:is(:hover, :focus-visible) {
+  color: #11120f;
+  background: var(--lime);
+}
+
+.pursuer-trail .trail-scene button {
+  -webkit-tap-highlight-color: transparent;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 46% 54% 51% 49% / 53% 46% 54% 47%;
+  background: radial-gradient(at 35% 20%, #53564e, #171915);
+  color: #fafaf4;
+  cursor: pointer;
+  user-select: none;
+  container-type: inline-size;
+}
+
+.pursuer-trail .trail-scene button:nth-of-type(even) {
+  border-radius: 54% 46% 47% 53% / 48% 55% 45% 52%;
+}
+
+.pursuer-trail .trail-scene canvas[data-ready] ~ button {
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #000b, 0 -1px 1px #fffa;
+}
+
+.pursuer-trail .trail-scene button:is([aria-current], :focus-visible) {
+  box-shadow: 0 0 0 3px var(--lime);
+}
+
+.pursuer-trail .trail-scene button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -6px;
+}
+
+.pursuer-trail .trail-open {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inset: 36%;
+  border-radius: 50%;
+  background: var(--lime);
+  color: #080908;
+  opacity: 0;
+  z-index: 2;
+}
+
+.pursuer-trail .trail-scene button:is(:focus-visible, [data-held]) .trail-open {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .pursuer-trail .trail-scene button::before {
+    content: "";
+    position: absolute;
+    inset: -100%;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(circle closest-side, #c2ff32cc, #baff3075 24%, #baff3040 66%);
+    opacity: 0;
+    transform: translate(calc((var(--light-x, 50%) - 50%) / 3), calc((var(--light-y, 50%) - 50%) / 3));
+  }
+  .pursuer-trail .trail-scene button:hover:not([data-held])::before { opacity: 1; }
+  .pursuer-trail .trail-scene button:hover:not([data-held]) .trail-open {
+    opacity: 1;
+    inset: auto;
+    width: 18%;
+    height: 18%;
+    left: calc(41% + (var(--light-x, 50%) - 50%) * .77);
+    top: calc(41% + (var(--light-y, 50%) - 50%) * .77);
+    pointer-events: none;
+  }
+  .pursuer-trail .trail-scene:has(button:hover) button:not(:hover, [data-held]) {
+    filter: brightness(.62) saturate(.65);
+  }
+}
+
+.pursuer-trail .trail-scene button[data-held] {
+  box-shadow: 0 0 0 5px var(--lime);
+  z-index: 3;
+}
+
+.pursuer-trail .trail-scene button[data-held] .trail-open {
+  background: white;
+}
+
+.pursuer-trail .trail-viewport[data-dragging] :is(button, .trail-scene),
+.pursuer-trail .trail-viewport[data-dragging] { cursor: grabbing; }
+.pursuer-trail .trail-viewport[data-dragging] button .trail-open { opacity: 0; }
+.pursuer-trail .trail-controls button:active { background: var(--lime); color: #070809; }
+
+.pursuer-trail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pursuer-trail .trail-scene button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 40%, #000b 85%), radial-gradient(transparent 58%, #0008 70%);
+}
+
+.pursuer-trail span,
+.pursuer-trail strong {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  font: bold clamp(11px, 8cqw, 16px)/1.15 ui-monospace, monospace;
+}
+
+.pursuer-trail span {
+  top: 10%;
+  padding: 3px 7px;
+  background: #080908ae;
+  border: 1px solid #fff3;
+  font-size: clamp(10px, 6cqw, 14px);
+  border-radius: 1em;
+}
+
+.pursuer-trail [aria-current] span { color: #121312; background: var(--lime); }
+
+.pursuer-trail [data-overview] span {
+  top: 55%;
+  font-size: 18cqw;
+}
+
+.pursuer-trail [data-overview] strong { display: none; }
+
+.pursuer-trail strong {
+  font: 600 clamp(12px, 9cqw, 27px)/1.05 'Helvetica Neue', sans-serif;
+  letter-spacing: -.035em;
+  text-shadow: 0 1px 6px #0008;
+  bottom: 16%;
+  width: 73%;
+  text-align: center;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pursuer-trail .trail-scene button::before {
+    transition: transform .14s ease-out, opacity .18s;
+  }
+  .pursuer-trail .trail-scene button {
+    animation: trail-arrive .46s cubic-bezier(.2,.78,.25,1) backwards;
+    transition: transform .28s cubic-bezier(.2,.9,.22,1.5), filter .24s,
+      translate .5s cubic-bezier(.22,1.6,.35,1), border-radius .55s cubic-bezier(.2,.85,.25,1.35);
+  }
+  .pursuer-trail .trail-scene button:is(:hover, :focus-visible, [data-held]) {
+    border-radius: 59% 41% 53% 47% / 46% 55% 45% 54%;
+  }
+  .pursuer-trail .trail-scene button:nth-of-type(even):is(:hover, :focus-visible, [data-held]) {
+    border-radius: 44% 56% 41% 59% / 56% 43% 57% 44%;
+  }
+  .pursuer-trail .trail-open {
+    transform: scale(.55);
+    transition: opacity .12s, transform .28s cubic-bezier(.2,.85,.24,1.55),
+      left .14s ease-out, top .14s ease-out;
+  }
+  .pursuer-trail button:is(:focus-visible, :hover, [data-held]) .trail-open {
+    transform: scale(1);
+  }
+  @media (hover: hover) {
+    .pursuer-trail .trail-scene button:hover {
+      transform: translate(-50%,-50%) scale(1.14);
+    }
+  }
+  .pursuer-trail .trail-scene button:focus-visible {
+    transform: translate(-50%,-50%) scale(1.1);
+  }
+  .pursuer-trail .trail-scene button[data-held] {
+    transform: translate(-50%,-50%) scale(.91);
+    transition: transform .09s;
+  }
+  .pursuer-trail .trail-controls button:active { transform: scale(.91); }
+  .pursuer-trail .trail-ripple { transition: r .24s ease-out; }
+  .pursuer-trail .trail-neck {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: trail-merge 1.2s ease-out both;
+  }
+
+  .pursuer-trail[data-paused="true"] .trail-neck { animation-play-state: paused; }
+  .pursuer-trail img { transition: transform .35s ease; }
+  .pursuer-trail button:is(:hover, :focus-visible) img { transform: scale(1.06); }
+}
+
+@keyframes trail-arrive {
+  from {
+    opacity: 0;
+    scale: .74 .89;
+    border-radius: 60% 40% 62% 38% / 44% 60% 40% 56%;
+  }
+  68% { opacity: 1; scale: 1.035 .98; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes trail-merge {
+  from { transform: scale(.2); }
+  55% { transform: scale(1.35); }
+  to { transform: scale(1); }
+}
