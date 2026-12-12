@@ -23,7 +23,7 @@ backend/
   src/content/catalog.ts   read-only in-memory catalog
   src/content/embed.ts     permalink -> official embed player URL
   src/providers/oriane.ts  POST /rest/contents/search client (ingestion/discovery only)
-  src/discovery/           offline Phase 1 discovery engine (not wired to read routes)
+  src/discovery/           offline Phases 1-4 discovery, recommendations and curiosity libraries
   src/routes/clips.ts      GET /api/daily, GET /api/clips/:id
   scripts/ingest.ts        fetch | status | draft | publish
   scripts/validate.ts      validate data/ catalog
@@ -45,31 +45,35 @@ Ingestion (`npm run ingest -- <cmd>`, needs `ORIANE_API_KEY`):
 
 Oriane search results contain no playable media URL or permalink (`media[]` has type, duration, caption, transcript only). Playback is therefore `kind: "embed"` using the official players: Instagram `/{reel|p}/{code}/embed/`, TikTok Embed Player `https://www.tiktok.com/player/v1/{id}`, YouTube `/embed/{id}`.
 
-## Discovery engine — Phase 1 (offline library)
+## Discovery engine — Phases 1 to 4 (offline libraries)
 
-`src/discovery/` implements the first discovery pipeline as an isolated TypeScript library. It is **not wired** into `GET /api/daily`, `GET /api/clips/:id` or any public/demo request path, and it does not change the v1 `Clip` contract.
+`src/discovery/` implements the discovery pipeline, recommendations ranker, curiosity engine and feedback scoring hooks as isolated TypeScript libraries. They are **not wired** into `GET /api/daily`, `GET /api/clips/:id` or any public/demo request path, and they do not change the v1 `Clip` contract.
 
 Implemented behavior:
 
-1. Deterministic intent normalization and multi-query planning without an LLM call.
-2. Cheap multi-channel Oriane searches using `basic` projection: caption, transcript and on-screen text, each with `includesExactly` and `includesFuzzy` clauses. Transcript absence is normal; the pipeline never assumes transcript text exists.
-3. Optional visual similarity search when budgeted: create a reusable text asset with `POST /rest/assets`, then search with the `visualSimilarity` filter.
-4. Deduplication by stable Oriane content ID across channels, then one batched top-K detail fetch using `default` projection.
-5. Eligibility, quality and safety filtering before ranking. Filters reject non-videos, missing metadata, missing view counts or thumbnails, unsafe text matches and low-quality candidates.
-6. Lexical reranking plus MMR diversity selection, a short evidence excerpt where available, and a per-result explanation.
-7. Playback URLs are derived official embed URLs and are always marked `verification: "unverified"`. They are discovery candidates, distinct from published catalog clips, until human relevance and two-phone playback review.
-8. Safeguards: TTL response caching, request timeouts, a concurrency cap, provider `metadata.creditsConsumed` accounting, per-search credit budget checks and partial-failure warnings. Budget enforcement reserves Oriane's measured worst-case costs before launch (`limit * 2` credits for basic rows, `topK * 24` for default detail rows and `2` for asset creation), caps row counts to the remaining budget and stops later queries when exhausted.
+1. Deterministic intent normalization and multi-query planning without an LLM call. Generic question phrasing such as "what happens" is stripped so provider searches target core topic terms first (for example, "wind tunnel").
+2. Cheap multi-channel Oriane searches using `basic` projection: caption, transcript and on-screen text, each with flat `includesExactly` and `includesFuzzy` conditions in one field filter. This keeps query trees within Oriane's maximum nesting depth of two. Transcript absence is normal; the pipeline never assumes transcript text exists.
+3. Balanced text-channel budget allocation. Caption, transcript and on-screen text receive weighted row allocations before execution (default shares 50/25/25, configurable through `DiscoveryEngineOptions.channelBudgetShares`), so caption-first planning cannot starve the other channels at typical budgets.
+4. Optional visual similarity search when budgeted: create a reusable text asset with `POST /rest/assets`, then search with the `visualSimilarity` filter.
+5. Deduplication by stable Oriane content ID across channels, then one batched top-K detail fetch using `default` projection.
+6. Eligibility, quality and safety filtering before ranking. Filters reject non-videos, missing metadata, missing view counts or thumbnails, unsafe text matches and low-quality candidates.
+7. Lexical reranking plus MMR diversity selection for search results, a short evidence excerpt where available, and a per-result explanation.
+8. `recommendations.ts`: pure offline follow-up ranking with configurable component weights. Defaults are the approved `45/30/15/5/5` weights for relevance, quality, freshness, creator diversity and novelty. Greedy deterministic selection makes diversity and novelty sensitive to earlier picks.
+9. `curiosity.ts`: deterministic rabbit-hole branch planning from a seed v1 clip plus trail context. `CuriosityEngine` uses `DiscoveryEngine` as an offline library, splits the caller's credit budget across branches, suppresses repeat trail questions and already-seen IDs, and returns branch candidates rather than catalog clips.
+10. Offline feedback signal types (`positive`, `negative`, `irrelevant`, `seen`, `hide_creator`, `hide_platform`) and scoring hooks are pure per-call inputs. There is no user-profile, session or feedback persistence in the v1 catalog.
+11. Playback URLs are derived official embed URLs and are always marked `verification: "unverified"`. They are discovery candidates, distinct from published catalog clips, until human relevance and two-phone playback review.
+12. Safeguards: TTL response caching, request timeouts, a concurrency cap, provider `metadata.creditsConsumed` accounting, per-search credit budget checks and partial-failure warnings. Budget enforcement reserves Oriane's measured worst-case costs before launch (`limit * 2` credits for basic rows, `topK * 24` for default detail rows and `2` for asset creation), caps row counts to the remaining budget and stops later queries when exhausted.
 
 The exact public API is still a proposal, not an implementation commitment:
 
-| Proposed endpoint | Purpose | Phase 1 status |
+| Proposed endpoint | Purpose | Status |
 | --- | --- | --- |
 | `GET /api/search` | Intent search over discovery candidates | Proposal only; no route |
-| `POST /api/recommendations` | Recommend follow-up candidates for a clip/question | Proposal only; no route |
-| `POST /api/curiosity` | Turn a viewer question into a constrained discovery plan | Proposal only; no route |
-| `POST /api/feedback` | Record explicit relevance/quality feedback | Proposal only; no route or storage |
+| `POST /api/recommendations` | Recommend follow-up candidates for a clip/question | Proposal only; offline ranker implemented, no route |
+| `POST /api/curiosity` | Turn a viewer question into a constrained discovery plan | Proposal only; offline curiosity engine implemented, no route |
+| `POST /api/feedback` | Record explicit relevance/quality feedback | Proposal only; offline signal types/hooks implemented, no route or storage |
 
-Phases 2 to 4 are also proposals only and require Product approval before implementation. The proposed configurable ranking weights are `45/30/15/5/5` for relevance, quality, freshness, creator diversity and novelty respectively; those semantics are not final. Later phases may add feedback-aware reranking, curiosity-specific query expansion and cached recommendation sets, but every candidate must remain separate from the verified published catalog until human review passes.
+Every candidate remains separate from the verified published catalog until human review passes. Do not wire these libraries into the demo request path without a new Product-approved contract.
 
 ## API contract v1
 

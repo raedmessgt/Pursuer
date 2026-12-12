@@ -42,7 +42,7 @@ function mockClient(handler?: (body: SearchBody) => OrianeContent[]) {
 describe('DiscoveryEngine', () => {
   it('runs multi-channel searches, deduplicates by Oriane ID and returns unverified explained results', async () => {
     const { client, search } = mockClient(body => {
-      const key = body.queries?.[0]?.name?.split('-')[0] ?? 'caption'
+      const key = body.name?.split('-')[0] ?? 'caption'
       return [video('cnt_aaaaaaaaaaaaaaaaaaaaaaaaaaaa', { matchedQueries: [`${key}-exact`] })]
     })
     const engine = new DiscoveryEngine(client, { concurrency: 2 })
@@ -75,9 +75,9 @@ describe('DiscoveryEngine', () => {
   })
 
   it.each([
-    { creditBudget: 8, calls: 1, credits: 8, firstLimit: 4 },
-    { creditBudget: 49, calls: 2, credits: 48, firstLimit: 12 },
-  ])('enforces realistic basic-search costs and stops remaining queries at budget $creditBudget', async ({ creditBudget, calls, credits, firstLimit }) => {
+    { creditBudget: 8, calls: 3, credits: 8, firstLimit: 2 },
+    { creditBudget: 49, calls: 3, credits: 48, firstLimit: 12 },
+  ])('balances realistic basic-search costs across channels at budget $creditBudget', async ({ creditBudget, calls, credits, firstLimit }) => {
     const { client, search } = mockClient()
     const response = await new DiscoveryEngine(client, { concurrency: 3 }).search({ intent: 'wind tunnel', creditBudget })
 
@@ -86,7 +86,7 @@ describe('DiscoveryEngine', () => {
     expect(response.metadata.creditsConsumed).toBe(credits)
     expect(response.metadata.creditsConsumed).toBeLessThanOrEqual(creditBudget)
     expect(response.metadata.budgetExceeded).toBe(false)
-    expect(response.metadata.warnings.join(' ')).toContain('credit budget exhausted')
+    expect(response.metadata.warnings.join(' ')).toContain('no remaining credit budget')
     expect(response.metadata.detailFetchCount).toBe(0)
   })
 

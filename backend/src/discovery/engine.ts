@@ -86,6 +86,46 @@ function mergeContent(existing: OrianeContent, incoming: OrianeContent): OrianeC
   }
 }
 
+/** Allocate integer rows across text channels before launch so the first channel cannot consume the whole budget. */
+export function allocateChannelRows(plans: { name: string; budgetShare: number }[], totalRows: number, maxRowsPerChannel: number): Map<string, number> {
+  const active = plans.filter(plan => plan.budgetShare > 0)
+  const allocations = new Map(plans.map(plan => [plan.name, 0]))
+  let remaining = Math.max(0, Math.floor(totalRows))
+  if (!active.length || !remaining) return allocations
+
+  const shareTotal = active.reduce((sum, plan) => sum + plan.budgetShare, 0)
+  const ideal = new Map(active.map(plan => [plan.name, (plan.budgetShare / shareTotal) * remaining]))
+  for (const plan of active) {
+    const rows = Math.min(maxRowsPerChannel, Math.floor(ideal.get(plan.name) ?? 0))
+    allocations.set(plan.name, rows)
+    remaining -= rows
+  }
+
+  while (remaining > 0) {
+    const candidates = active.filter(plan => (allocations.get(plan.name) ?? 0) < maxRowsPerChannel)
+    if (!candidates.length) break
+    let chosen = candidates[0]!
+    let chosenDeficit = -Infinity
+    for (const plan of candidates) {
+      const deficit = (ideal.get(plan.name) ?? 0) - (allocations.get(plan.name) ?? 0)
+      if (deficit > chosenDeficit) {
+        chosen = plan
+        chosenDeficit = deficit
+      }
+    }
+    if (chosenDeficit <= 0) {
+      // Caps can make every weighted ideal impossible (notably caption at its candidate cap).
+      // Redistribute the overflow to the currently lightest uncapped lane instead of dropping it.
+      chosen = candidates.reduce((lightest, plan) =>
+        (allocations.get(plan.name) ?? 0) / plan.budgetShare < (allocations.get(lightest.name) ?? 0) / lightest.budgetShare ? plan : lightest,
+      )
+    }
+    allocations.set(chosen.name, (allocations.get(chosen.name) ?? 0) + 1)
+    remaining -= 1
+  }
+  return allocations
+}
+
 export class DiscoveryEngine {
   private readonly cache: TtlCache<SearchContentsResponse>
   private readonly assetCache: TtlCache<{ id: string; metadata: ResponseMetadata }>
@@ -164,19 +204,20 @@ export class DiscoveryEngine {
       }
     }
 
-    const planned = planDiscovery(request)
+    const planned = planDiscovery(request, this.options.channelBudgetShares)
+    const totalBasicRows = Math.min(candidateLimit * planned.length, Math.floor(ledger.available() / BASIC_CREDITS_PER_ROW))
+    const rowAllocations = allocateChannelRows(planned, totalBasicRows, candidateLimit)
     const executions: { plan: (typeof planned)[number]; rows: number; reservedCredits: number }[] = []
     for (const plan of planned) {
-      const affordableRows = Math.floor(ledger.available() / BASIC_CREDITS_PER_ROW)
-      if (affordableRows < 1) {
-        warnings.push(`Stopped before ${plan.name}: credit budget exhausted`)
-        break
+      const rows = rowAllocations.get(plan.name) ?? 0
+      if (rows < 1) {
+        warnings.push(`Skipped ${plan.name}: no rows available in balanced credit allocation`)
+        continue
       }
-      const rows = Math.min(candidateLimit, affordableRows)
       const reservedCredits = rows * BASIC_CREDITS_PER_ROW
       if (!ledger.reserve(reservedCredits)) {
         warnings.push(`Stopped before ${plan.name}: credit budget exhausted`)
-        break
+        continue
       }
       executions.push({ plan, rows, reservedCredits })
     }
