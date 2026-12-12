@@ -142,8 +142,22 @@ export function Universe({ nodes, edges, activeId, onSelect }: UniverseProps) {
                     top: y * step,
                     width: step * r * 1.66,
                     height: step * r * 1.66,
+                    animationDelay: `${Math.min(i, 5) * 45}ms`,
                   }}
                   onFocus={(e) => view.reveal(e.currentTarget)}
+                  onPointerMove={(e) => {
+                    if (e.pointerType !== 'mouse' || e.buttons) return
+                    const button = e.currentTarget
+                    const rect = button.getBoundingClientRect()
+                    button.style.setProperty(
+                      '--light-x',
+                      `${(100 * (e.clientX - rect.left)) / rect.width}%`,
+                    )
+                    button.style.setProperty(
+                      '--light-y',
+                      `${(100 * (e.clientY - rect.top)) / rect.height}%`,
+                    )
+                  }}
                   onClick={(e) => {
                     if (!e.detail || !view.dragged()) onSelect(id)
                   }}

@@ -108,7 +108,7 @@
   box-shadow: 0 1px 3px #000b, 0 -1px 1px #fffa;
 }
 
-.pursuer-trail .trail-scene button:is([aria-current], :hover, :focus-visible) {
+.pursuer-trail .trail-scene button:is([aria-current], :focus-visible) {
   box-shadow: 0 0 0 3px var(--lime);
 }
 
@@ -134,7 +134,26 @@
 }
 
 @media (hover: hover) {
-  .pursuer-trail .trail-scene button:hover .trail-open { opacity: 1; }
+  .pursuer-trail .trail-scene button::before {
+    content: "";
+    position: absolute;
+    inset: -100%;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(circle closest-side, #c2ff32cc, #baff3075 24%, #baff3040 66%);
+    opacity: 0;
+    transform: translate(calc((var(--light-x, 50%) - 50%) / 3), calc((var(--light-y, 50%) - 50%) / 3));
+  }
+  .pursuer-trail .trail-scene button:hover:not([data-held])::before { opacity: 1; }
+  .pursuer-trail .trail-scene button:hover:not([data-held]) .trail-open {
+    opacity: 1;
+    inset: auto;
+    width: 18%;
+    height: 18%;
+    left: calc(41% + (var(--light-x, 50%) - 50%) * .77);
+    top: calc(41% + (var(--light-y, 50%) - 50%) * .77);
+    pointer-events: none;
+  }
   .pursuer-trail .trail-scene:has(button:hover) button:not(:hover, [data-held]) {
     filter: brightness(.62) saturate(.65);
   }
@@ -209,13 +228,24 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .pursuer-trail .trail-scene button::before {
+    transition: transform .14s ease-out, opacity .18s;
+  }
   .pursuer-trail .trail-scene button {
+    animation: trail-arrive .46s cubic-bezier(.2,.78,.25,1) backwards;
     transition: transform .28s cubic-bezier(.2,.9,.22,1.5), filter .24s,
-      translate .5s cubic-bezier(.22,1.6,.35,1);
+      translate .5s cubic-bezier(.22,1.6,.35,1), border-radius .55s cubic-bezier(.2,.85,.25,1.35);
+  }
+  .pursuer-trail .trail-scene button:is(:hover, :focus-visible, [data-held]) {
+    border-radius: 59% 41% 53% 47% / 46% 55% 45% 54%;
+  }
+  .pursuer-trail .trail-scene button:nth-of-type(even):is(:hover, :focus-visible, [data-held]) {
+    border-radius: 44% 56% 41% 59% / 56% 43% 57% 44%;
   }
   .pursuer-trail .trail-open {
     transform: scale(.55);
-    transition: opacity .12s, transform .28s cubic-bezier(.2,.85,.24,1.55);
+    transition: opacity .12s, transform .28s cubic-bezier(.2,.85,.24,1.55),
+      left .14s ease-out, top .14s ease-out;
   }
   .pursuer-trail button:is(:focus-visible, :hover, [data-held]) .trail-open {
     transform: scale(1);
@@ -243,6 +273,16 @@
   .pursuer-trail[data-paused="true"] .trail-neck { animation-play-state: paused; }
   .pursuer-trail img { transition: transform .35s ease; }
   .pursuer-trail button:is(:hover, :focus-visible) img { transform: scale(1.06); }
+}
+
+@keyframes trail-arrive {
+  from {
+    opacity: 0;
+    scale: .74 .89;
+    border-radius: 60% 40% 62% 38% / 44% 60% 40% 56%;
+  }
+  68% { opacity: 1; scale: 1.035 .98; }
+  to { opacity: 1; scale: 1; }
 }
 
 @keyframes trail-merge {

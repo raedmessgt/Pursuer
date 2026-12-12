@@ -18,6 +18,10 @@ uniform vec4 stops[${capacity}];
 uniform int count;
 uniform vec3 focus;
 uniform vec3 touchPoint;
+uniform float hoverLight;
+uniform vec3 litStop;
+uniform float entrance;
+uniform float morph;
 uniform vec3 impulse;
 uniform float time;
 
@@ -35,18 +39,25 @@ vec3 merge(vec3 a, vec3 b, float width) {
 
 void main() {
   vec2 p = uv * size;
-  vec2 q = p + .016 * sin(p.yx * 6. + time) + .009 * cos(p * 9. - time);
+  // Warp the outer field only: the inset photos stay registered to their hit targets.
+  float local = touchPoint.z * exp(-1.8 * dot(p - touchPoint.xy, p - touchPoint.xy));
+  float flow = morph * (.041 + .018 * local);
+  vec2 q = p + flow * sin(p.yx * 5.4 + time)
+             + .54 * flow * cos(p * 7. - time * 1.35);
   vec3 field = vec3(100.);
   vec3 glass = vec3(100.);
   for (int i = 0; i < count; ++i) {
     vec4 s = stops[i];
-    vec3 lobe = sphere(q - s.xy, s.z + .044);
+    float arrival = smoothstep(0., 1., (entrance - min(float(i), 5.) * .045) / .46);
+    vec2 axis = vec2(1., -1.) * (.14 * (1. - arrival) + .056 * morph * sin(time + float(i) * 2.));
+    vec3 lobe = sphere((q - s.xy) * (1. + axis), s.z + .052 - .09 * (1. - arrival));
+    lobe.yz *= 1. + axis;
     glass = merge(glass, sphere(p - s.xy, .83 * s.z), .085);
     if (s.w > 0.) {
       vec4 prev = stops[i - 1];
-      vec3 neck = sphere(q - .5 * (s.xy + prev.xy), .122 + .026 * sin(time + float(i)));
-      field = merge(field, neck, .31);
-      field = merge(field, lobe, .36);
+      vec3 neck = sphere(q - .5 * (s.xy + prev.xy), arrival * (.14 + .055 * morph * sin(time + float(i))));
+      field = merge(field, neck, mix(.04,.31,arrival));
+      field = merge(field, lobe, mix(.04,.36,arrival));
     } else if (lobe.x < field.x) {
       field = lobe;
     }
@@ -78,10 +89,13 @@ void main() {
   pearl += .82 * exp(-155. * pow(abs(sky - .38), 2.));
   pearl += .73 * smoothstep(.78,.98,abs(r.x));
   pearl += .25 * vec3(.65,.84,1.) * pow(1. - n.z, 2.);
-  float selected = 1. - smoothstep(focus.z, focus.z + .22, distance(p, focus.xy));
+  float current = 1. - smoothstep(focus.z, focus.z + .22, distance(p, focus.xy));
+  float spot = 1. - smoothstep(.1, .95, length(delta));
+  float wash = 1. - smoothstep(litStop.z + .13, litStop.z + .44, distance(p, litStop.xy));
+  float selected = mix(current, max(.86 * wash, spot), hoverLight);
   vec3 lime = vec3(.75, 1., .08);
   pearl = mix(pearl, lime * (.33 + .78 * pearl.g), selected * .83);
-  pearl = mix(pearl, lime, min(1., pulse + pull * 5.));
+  pearl = mix(pearl, lime, min(1., pulse + max(pull * 5., spot * hoverLight * .56)));
   pearl += .26 * smoothstep(.82,1.,-r.y);
   pearl = mix(pearl, mix(vec3(1.), lime, selected), exp(-depth * 114.));
   color = vec4(pearl, mask);
@@ -117,6 +131,7 @@ type SurfaceProps = { stops: Stop[]; activeId: string; width: number; height: nu
 function Surface({ stops, activeId, width, height, step }: SurfaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const focus = useRef<Stop | undefined>(undefined)
+  const mounted = useRef<number | null>(null)
   const wake = useRef<() => void>(() => {})
   useEffect(() => {
     focus.current = stops.find((s) => s.id === activeId)
@@ -139,6 +154,14 @@ function Surface({ stops, activeId, width, height, step }: SurfaceProps) {
     let target = 0
     let x = 0
     let y = 0
+    let lightX = 0
+    let lightY = 0
+    let light = 0
+    let near = 0
+    let closest = stops[0]
+    let litX = closest.x
+    let litY = closest.y
+    let litRadius = closest.r
     let hit = -5000
     let hitX = 0
     let hitY = 0
@@ -146,13 +169,13 @@ function Surface({ stops, activeId, width, height, step }: SurfaceProps) {
 
     function start() {
       if (!program || document.hidden) return
-      end = motion.matches ? 0 : performance.now() + 2200
+      end = motion.matches ? 0 : performance.now() + 3600
       if (!frame) frame = requestAnimationFrame(draw)
     }
     function stop() {
       cancelAnimationFrame(frame)
       frame = 0
-      target = strength = 0
+      target = strength = light = near = 0
     }
     function visibility() {
       stop()
@@ -178,16 +201,29 @@ function Surface({ stops, activeId, width, height, step }: SurfaceProps) {
       const clock = uniform('time')
       const selected = uniform('focus')
       const pointer = uniform('touchPoint')
+      const illumination = uniform('hoverLight')
+      const lit = uniform('litStop')
+      const entrance = uniform('entrance')
+      const morph = uniform('morph')
       let phase = 0
       draw = (now) => {
         frame = 0
         const dt = Math.min(50, now - last)
         last = now
-        phase = motion.matches ? 0 : phase + dt * 0.0012 * Math.min(1, Math.max(0, end - now) / 900)
-        strength += (target - strength) * (1 - Math.exp(-dt / 100))
+        mounted.current ??= now
+        gl.uniform1f(entrance, motion.matches ? 1 : Math.min(1, (now - mounted.current) / 1000))
+        gl.uniform1f(morph, motion.matches ? 0 : 1)
+        phase = motion.matches ? 0 : phase + dt * 0.002 * Math.min(1, Math.max(0, end - now) / 1200)
+        const follow = motion.matches ? 1 : 1 - Math.exp(-dt / 65)
+        lightX += (x - lightX) * follow
+        lightY += (y - lightY) * follow
+        light += (near - light) * follow
+        strength += (target - strength) * follow
         const s = focus.current
         const held = scene.querySelector('[data-held]')
-        const hover = motion.matches ? null : held ?? scene.querySelector('button:is(:hover, :focus-visible)')
+        const hover = motion.matches
+          ? null
+          : (held ?? scene.querySelector('button:is(:hover, :focus-visible)'))
         // Follow the same elastic displacement as the DOM hit target, including
         // its return transition, rather than sliding the photo off its surface.
         for (let i = 0; i < stops.length; i++) {
@@ -201,12 +237,19 @@ function Surface({ stops, activeId, width, height, step }: SurfaceProps) {
           }
           const scale = button === hover ? (held ? 0.94 : 1.14) : 1
           data[j + 2] += (stop.r * scale - data[j + 2]) * (motion.matches ? 1 : 1 - Math.exp(-dt / 85))
+          if (stop === closest) {
+            litX += (data[j] - litX) * follow
+            litY += (data[j + 1] - litY) * follow
+            litRadius += (data[j + 2] - litRadius) * follow
+          }
           if (stop === s) gl.uniform3f(selected, data[j], data[j + 1], data[j + 2])
         }
         if (!s) gl.uniform3f(selected, -10, -10, 0)
         gl.uniform4fv(geometry, data)
         gl.uniform3f(impulse, hitX, hitY, motion.matches ? 10 : Math.max(0, now - hit) * 0.001)
-        gl.uniform3f(pointer, x, y, strength)
+        gl.uniform3f(pointer, lightX, lightY, motion.matches ? 0 : strength)
+        gl.uniform1f(illumination, light)
+        gl.uniform3f(lit, litX, litY, litRadius)
         gl.uniform1f(clock, phase)
         gl.drawArrays(gl.TRIANGLES, 0, 3)
         el.dataset.ready = ''
@@ -215,20 +258,35 @@ function Surface({ stops, activeId, width, height, step }: SurfaceProps) {
       start()
     }
     function move(e: PointerEvent) {
-      if (motion.matches) return
       const rect = scene.getBoundingClientRect()
       x = (width * (e.clientX - rect.left)) / rect.width
       y = (height * (e.clientY - rect.top)) / rect.height
+      let gap = Infinity
+      for (const stop of stops) {
+        const edge = Math.hypot(stop.x - x, stop.y - y) - stop.r
+        if (edge < gap) {
+          closest = stop
+          gap = edge
+        }
+      }
+      if (light < 0.01) {
+        lightX = x
+        lightY = y
+        litX = closest.x
+        litY = closest.y
+        litRadius = closest.r
+      }
+      near = Math.max(0, Math.min(1, (0.36 - gap) / 0.2))
       if (e.type === 'pointerdown') {
         hit = performance.now()
         hitX = x
         hitY = y
       }
-      target = 1
+      target = near
       start()
     }
     function leave() {
-      target = 0
+      near = target = 0
       start()
     }
     function lost(e: Event) {
