@@ -2,6 +2,8 @@
 
 Gather the Feeds | Doom Scroll track | Yousef, Rashed (@r8sh3d) and Raaed
 
+**Team start:** Read [AGENTS.md](AGENTS.md) for parallel ownership, handoffs and the [shared skill set](.agents/skills/). Each role has a project skill in this repo. The [optional installer](scripts/install-skills.mjs) adds 61 more design skills for authorized collaborators.
+
 **Pitch:** Watch a short video, pick the question it makes you ask, and follow the answer into another video. Send a friend your trail so they can take the turn you missed.
 
 ## What the audience should understand
@@ -12,7 +14,13 @@ You leave with something you can explain to someone else, the original sources, 
 
 ## The experience
 
-Open directly on today's video. Two questions let you steer without typing a search. Each answer is another creator's video. At any point, **Show trail** reveals the clips you chose as a constellation. Tap an earlier clip to try the other question. **Share trail** sends the route, not just the last video.
+On first entry, the original 2.75-second PURSUER logo plays on black while the first clip loads. Tap to skip; bypass it for reduced motion and return visits. Two questions let you steer without typing a search. Each answer is another creator's video. **Show trail** pulls back to reveal one living shape made from the clips you chose. Tap an earlier clip to try the other question. **Share trail** sends the route, not just the last video.
+
+## Visual direction: one living surface
+
+The logo is the reference. Rounded white forms run together, black dots make letters, and lime peeks out at the edges. Carry that behavior into the product: near-black space, off-white touch targets, dot-matrix labels, sharp lime feedback. Keep actual footage in full color. No stars, orbit lines, separate planets or glowing network diagrams.
+
+In the trail, neighboring media bulge out of the same soft mass. Two related regions stretch toward each other until they share a liquid neck. Move closer to a region and its thumbnail becomes readable; select it to reopen that exact clip. Let the surface settle while reading. With motion disabled, preserve the same choices in a still, accessible layout.
 
 The reason to come back tomorrow: everyone gets the same starting clip, but your friends will follow questions you didn't. Prove that with two phones before building profiles or a friends feed.
 
@@ -68,7 +76,7 @@ export type UniverseProps = {
 };
 ```
 
-Edges point from the source clip to its question's `targetId`. The `connection` is a short label such as "Wind tunnels". Render only supplied stops. Keep thumbnails recognizable, active connections acid green and the canvas near black. Use the PURSUER pixel mark as the brand cue. No decorative planets, fake activity or mandatory camera tutorial.
+Edges point from the source clip to its question's `targetId`. The `connection` is a short label such as "Wind tunnels". Nodes and edges are data, not drawing instructions. Use adjacency to blend nearby regions of the surface, never to draw lines. Render only supplied stops. Keep thumbnails recognizable and the active region edged in lime.
 
 ## Prompts for the three Astra sessions
 
@@ -92,9 +100,10 @@ including a shared link opened in a fresh browser. Report blockers early.
 Read BRIEF.md in raedmessgt/Pursuer. Work on feat/universe exclusively in
 frontend/src/universe/. Build the named React Universe export using the
 exact v1 props. Tell Yousef which packages you need before integration.
-Start with two recognizable media thumbnails connected by the question's
-subject. Fit the path on open. Make selecting an earlier stop effortless
-by touch, mouse or keyboard. Add depth, gentle orbit and zoom only after
+Start with two recognizable media thumbnails embedded in one morphing
+surface. Use metaball blending, not a star map. Fit the shape on open.
+Make selecting an earlier stop effortless by touch, mouse or keyboard.
+Add responsive depth and gentle deformation only after
 selection works. Provide a usable reduced-motion and non-WebGL fallback.
 Test one node, two nodes and a longer route. Don't build a feed, fetch
 data, edit global CSS or change the frontend package files.
@@ -122,7 +131,7 @@ Suggested roles: Yousef narrates and takes the room's vote. Rashed drives the pr
 | 0-10s | Start inside a Mercedes F1 Reel. Pause on the wind tunnel. | Yousef: "We sent the same F1 clip to two friends. One ended up at NASA. The other went indoor skydiving. Which way would you go?" |
 | 10-22s | Show two questions: "What did NASA test?" and "Could I float in there?" | "Hands up for NASA. Now, who wants to try floating?" Pause. Take the winning option. |
 | 22-36s | The chosen clip plays. Keep its creator and platform readable. | NASA: "A wind tunnel can test an idea. NASA wanted to see if it worked in flight." Floating: "Turn the airflow upward and a person can float. That's indoor skydiving." |
-| 36-48s | Tap **Show trail**. Pull back from the video to the two stops joined by "Wind tunnels". Tap **Share trail**. | "I can send Raaed the exact moment that got me curious." |
+| 36-48s | Tap **Show trail**. The two videos merge into a single flowing shape. Touch the F1 region, then tap **Share trail**. | "I can send Raaed the exact moment that got me curious." |
 | 48-64s | Raaed opens the link, returns to the F1 clip and picks the other question. Project his screen or show both devices side by side. | Raaed: "I wanted to see the other answer." Let the second clip play. |
 | 64-75s | Hold both trails side by side with the same starting frame. | Yousef: "Tomorrow everyone starts with a new clip. The part I want to see is where my friends end up." |
 
@@ -148,6 +157,6 @@ Oriane search snapshot, 12 Dec 2026. Captions and metadata checked; watch each c
 
 ## Test before presenting
 
-Hand the phone to someone outside the team without explaining it. Can they choose a question, explain why the next video appeared, and find the other path? Ask, "What would you send a friend?" If they only remember the planets, show the choice earlier.
+Hand the phone to someone outside the team without explaining it. Can they choose a question, explain why the next video appeared, and find the other path? Ask, "What would you send a friend?" If they only remember the effect, show the choice earlier.
 
 Daily use is a hypothesis. Give testers a second starting clip the next day. Count who comes back voluntarily and who opens a friend's branch. Watch time alone won't tell us whether they cared about the answer.
