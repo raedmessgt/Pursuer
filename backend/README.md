@@ -58,7 +58,7 @@ Implemented behavior:
 5. Eligibility, quality and safety filtering before ranking. Filters reject non-videos, missing metadata, missing view counts or thumbnails, unsafe text matches and low-quality candidates.
 6. Lexical reranking plus MMR diversity selection, a short evidence excerpt where available, and a per-result explanation.
 7. Playback URLs are derived official embed URLs and are always marked `verification: "unverified"`. They are discovery candidates, distinct from published catalog clips, until human relevance and two-phone playback review.
-8. Safeguards: TTL response caching, request timeouts, a concurrency cap, provider `metadata.creditsConsumed` accounting, per-search credit budget checks and partial-failure warnings.
+8. Safeguards: TTL response caching, request timeouts, a concurrency cap, provider `metadata.creditsConsumed` accounting, per-search credit budget checks and partial-failure warnings. Budget enforcement reserves Oriane's measured worst-case costs before launch (`limit * 2` credits for basic rows, `topK * 24` for default detail rows and `2` for asset creation), caps row counts to the remaining budget and stops later queries when exhausted.
 
 The exact public API is still a proposal, not an implementation commitment:
 

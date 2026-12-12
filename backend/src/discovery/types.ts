@@ -18,7 +18,6 @@ export type PlannedQuery = {
   phrases: string[]
   terms: string[]
   body: SearchBody
-  estimatedCredits: number
 }
 
 export type PlaybackVerification = 'unverified'
@@ -80,7 +79,5 @@ export type DiscoveryEngineOptions = {
   creditBudget?: number
   candidateLimit?: number
   detailLimit?: number
-  /** Conservative caller-controlled budget reserve for asset creation plus visual search; not a provider price quote. */
-  visualCreditReserve?: number
   now?: () => number
 }

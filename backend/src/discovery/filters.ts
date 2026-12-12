@@ -3,7 +3,7 @@ import { normalizeText, tokenize } from './planner.js'
 
 const SAFETY_TERMS = ['beheading', 'gore', 'child abuse', 'sexual assault', 'suicide instruction', 'terrorist recruitment']
 
-export const mediaOf = (content: OrianeContent) => Array.isArray(content.media) ? content.media : []
+export const mediaOf = (content: OrianeContent) => Array.isArray(content.media) ? content.media.filter(media => media && typeof media === 'object') : []
 
 export function contentTexts(content: OrianeContent): Record<'caption' | 'transcript' | 'onScreenText' | 'title', string[]> {
   return {
@@ -14,12 +14,20 @@ export function contentTexts(content: OrianeContent): Record<'caption' | 'transc
   }
 }
 
+function validPlatformId(platform: OrianeContent['platform'], platformId: string): boolean {
+  if (platform === 'instagram') return /^[A-Za-z0-9_-]{1,64}$/.test(platformId)
+  if (platform === 'tiktok') return /^\d{5,32}$/.test(platformId)
+  return /^[A-Za-z0-9_-]{6,32}$/.test(platformId)
+}
+
 export function eligibilityProblems(content: OrianeContent): string[] {
   const problems: string[] = []
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(content.id)) problems.push('id is not URL-safe')
   if (!['instagram', 'tiktok', 'youtube'].includes(content.platform)) problems.push('unsupported platform')
   if (content.format !== 'video') problems.push('format is not video')
   if (!content.platformId) problems.push('missing platformId')
+  else if (['instagram', 'tiktok', 'youtube'].includes(content.platform) && !validPlatformId(content.platform, content.platformId)) problems.push('platformId is unsafe for URL interpolation')
+  if (!content.platformType) problems.push('missing platformType')
   if (!content.profileHandle?.trim()) problems.push('missing creator')
   if (!content.title?.trim() && !content.caption?.trim()) problems.push('missing title and caption')
   if (!content.thumbnailMediaUrl?.startsWith('https://')) problems.push('missing HTTPS thumbnail')

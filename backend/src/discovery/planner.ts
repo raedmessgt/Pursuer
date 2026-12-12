@@ -41,7 +41,8 @@ function channelBody(channel: Exclude<DiscoveryChannel, 'visualSimilarity'>, phr
       format: { includes: ['video'] },
       ...(platform ? { platform: { includes: [platform] } } : {}),
     },
-    queries,
+    // Root AND keeps format/platform mandatory; the nested OR permits either exact or fuzzy textual evidence.
+    queries: [{ name: `${channel}-match`, operator: 'or', queries }],
   }
 }
 
@@ -58,6 +59,5 @@ export function planDiscovery(request: DiscoveryRequest): PlannedQuery[] {
     phrases,
     terms,
     body: channelBody(channel, phrases, terms, request.platform),
-    estimatedCredits: 1,
   }))
 }

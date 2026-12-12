@@ -11,7 +11,10 @@ describe('planDiscovery', () => {
     for (const plan of plans) {
       expect(plan.body.filters?.format).toEqual({ includes: ['video'] })
       expect(plan.body.filters?.platform).toEqual({ includes: ['instagram'] })
-      const nested = plan.body.queries ?? []
+      const group = plan.body.queries?.[0]
+      expect(group?.name).toBe(`${plan.channel}-match`)
+      expect(group?.operator).toBe('or')
+      const nested = group?.queries ?? []
       expect(nested.map(q => q.name)).toEqual([`${plan.channel}-exact`, `${plan.channel}-fuzzy`])
       const exact = nested[0]!.filters?.[plan.channel] as { includesExactly: { values: string[] } }
       const fuzzy = nested[1]!.filters?.[plan.channel] as { includesFuzzy: { values: string[] } }
